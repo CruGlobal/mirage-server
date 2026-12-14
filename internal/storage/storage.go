@@ -18,6 +18,9 @@ var (
 	_ certmagic.Storage = (*DynamoDBStorage)(nil)
 )
 
+// keyAttribute is the partition key attribute of the certificates table.
+const keyAttribute = "Key"
+
 // Store stores the value at key.
 func (dbs DynamoDBStorage) Store(ctx context.Context, key string, value []byte) error {
 	if key == "" {
@@ -42,7 +45,7 @@ func (dbs DynamoDBStorage) Load(ctx context.Context, key string) ([]byte, error)
 		TableName:      &dbs.Table,
 		ConsistentRead: aws.Bool(true),
 		Key: map[string]types.AttributeValue{
-			"Key": &types.AttributeValueMemberS{Value: key},
+			keyAttribute: &types.AttributeValueMemberS{Value: key},
 		},
 	})
 	if err != nil {
@@ -63,7 +66,7 @@ func (dbs DynamoDBStorage) Delete(ctx context.Context, key string) error {
 	_, err := dbs.Client.DeleteItem(ctx, &dynamodb.DeleteItemInput{
 		TableName: &dbs.Table,
 		Key: map[string]types.AttributeValue{
-			"Key": &types.AttributeValueMemberS{Value: key},
+			keyAttribute: &types.AttributeValueMemberS{Value: key},
 		},
 		ReturnValues: types.ReturnValueNone,
 	})
@@ -79,7 +82,7 @@ func (dbs DynamoDBStorage) Exists(ctx context.Context, key string) bool {
 		TableName:      &dbs.Table,
 		ConsistentRead: aws.Bool(true),
 		Key: map[string]types.AttributeValue{
-			"Key": &types.AttributeValueMemberS{Value: key},
+			keyAttribute: &types.AttributeValueMemberS{Value: key},
 		},
 	})
 	return err == nil && len(output.Item) > 0
@@ -90,7 +93,7 @@ func (dbs DynamoDBStorage) List(ctx context.Context, path string, recursive bool
 	input := &dynamodb.ScanInput{
 		TableName:                &dbs.Table,
 		ConsistentRead:           aws.Bool(true),
-		ExpressionAttributeNames: map[string]string{"#key": "Key"},
+		ExpressionAttributeNames: map[string]string{"#key": keyAttribute},
 		ExpressionAttributeValues: map[string]types.AttributeValue{
 			":key": &types.AttributeValueMemberS{Value: path + "/"},
 		},
@@ -138,7 +141,7 @@ func (dbs DynamoDBStorage) Stat(ctx context.Context, key string) (certmagic.KeyI
 		TableName:      &dbs.Table,
 		ConsistentRead: aws.Bool(true),
 		Key: map[string]types.AttributeValue{
-			"Key": &types.AttributeValueMemberS{Value: key},
+			keyAttribute: &types.AttributeValueMemberS{Value: key},
 		},
 	})
 	if err != nil {
