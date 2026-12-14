@@ -30,7 +30,7 @@ jobs:
           key: ${{ runner.os }}-asdf-${{ hashFiles('**/.tool-versions') }}
       - uses: asdf-vm/actions/install@v4
         if: steps.asdf-cache.outputs.cache-hit != 'true'
-      - uses: go-task/setup-task@v1
+      - uses: go-task/setup-task@v2
       - run: go mod download
       - run: task build
       - run: task fmt
@@ -56,7 +56,7 @@ jobs:
           key: ${{ runner.os }}-asdf-${{ hashFiles('**/.tool-versions') }}
       - uses: asdf-vm/actions/install@v4
         if: steps.asdf-cache.outputs.cache-hit != 'true'
-      - uses: go-task/setup-task@v1
+      - uses: go-task/setup-task@v2
       - run: go mod download
       - run: task test
       - uses: codecov/codecov-action@v7
