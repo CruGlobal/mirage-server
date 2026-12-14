@@ -15,6 +15,13 @@ FROM public.ecr.aws/docker/library/caddy:${CADDY_VERSION}-alpine
 
 COPY --from=builder /usr/bin/mirage /usr/bin/mirage
 
+# The base image ships a stock caddy binary we never run (CMD runs mirage).
+# Its Go dependencies lag ours and show up in vulnerability scans, so delete
+# it. Don't put a symlink back at this path: scanners skip symlinks and keep
+# reporting the old binary from the base layer. Use mirage for any caddy
+# subcommand; it is a full Caddy build.
+RUN rm /usr/bin/caddy
+
 LABEL com.datadoghq.ad.check_names='["openmetrics"]'
 LABEL com.datadoghq.ad.init_configs='[{}]'
 LABEL com.datadoghq.ad.instances='[{"openmetrics_endpoint": "http://%%host%%:6000/metrics","namespace":"caddy","metrics":["caddy_http_.*"]}]'

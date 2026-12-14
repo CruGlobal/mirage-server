@@ -49,6 +49,13 @@ greps it out and passes it as `--build-arg CADDY_VERSION`; the Dockerfile's
 Caddy by editing `.tool-versions` — and bump the Caddy Go modules in `go.mod`
 to match, or the custom build and the base image disagree.
 
+The final image stage deletes the base image's stock `/usr/bin/caddy`. Nothing
+runs it, but its Go dependencies trail ours and it carried most of the image's
+scanner findings. Keep that line when you touch the Dockerfile, and don't put a
+symlink back at that path: scanners skip symlinks and keep reporting the old
+binary from the base layer. Use `mirage <subcommand>` wherever you'd type
+`caddy <subcommand>`.
+
 ## The loop
 
 | Command | What it does |
@@ -101,17 +108,22 @@ flow. If you find those referenced anywhere, the reference is stale.
 4. **A build produces a candidate.** It pushes `candidate-<yyyy-mm-dd>-<n>` and
    `sha-<gitsha>` to the app's ECR repo
    (`056154071827.dkr.ecr.us-east-1.amazonaws.com/mirage-server`), then
-   dispatches a deploy of that candidate to **release-candidate**. A night with
-   no new commits is a true end-to-end no-op: the build reuses the already-built
-   sha, and the deploy skips a digest release-candidate is already running.
-5. **Promotion and rollback live in
-   [`cru-deploy`](https://github.com/CruGlobal/cru-deploy)**, not here — the
-   **Promote (v2)** and **Rollback (v2)** `workflow_dispatch` Actions. Promote
-   re-deploys the exact digest already running on release-candidate and stamps it
-   `release-<yyyy-mm-dd>-<n>`; it first checks that the person dispatching it has
-   **push permission on this repo**. `release-*` tags are permanent, so any past
-   release stays rollback-able. **Deploy Candidate (v2)** (`force: true`) is the
-   force-redeploy escape hatch.
+   starts a deploy of that candidate to **release-candidate** through the
+   **deploy gate** (`deploys.cru.org/gate`), with the run's GitHub OIDC token.
+   The deploy job has no org token: if the deploy gate refuses or can't be
+   reached, the deploy fails. A night with no new commits is a true end-to-end
+   no-op: the build reuses the already-built sha, and the deploy skips a digest
+   release-candidate is already running.
+5. **Promotion and rollback run in
+   [`cru-deploy`](https://github.com/CruGlobal/cru-deploy)**, not here, started
+   with `cru app promote -n mirage-server` /
+   `cru app rollback -n mirage-server <release>`. The CLI signs you in with Okta
+   and sends the request through the deploy gate, which allows it only for the
+   developers listed in this app's Terraform; push access to this repo does not
+   count. Promote re-deploys the exact digest already running on
+   release-candidate and stamps it `release-<yyyy-mm-dd>-<n>`. `release-*` tags
+   are permanent, so any past release stays rollback-able. **Deploy Candidate
+   (v2)** (`force: true`) is DevOps' force-redeploy escape hatch.
 6. **Slack.** Every deploy, promote, and rollback — and every failure, as an
    `:x:` message — posts to **`#devops-notifications`**, the channel in this
    app's `CruApplicationInfo` row (`SlackChannel`), with a
@@ -143,10 +155,10 @@ flow. If you find those referenced anywhere, the reference is stale.
 Watch a run with `gh run watch`, or the Actions tab here (build) and in
 `cru-deploy` (deploy/promote/rollback).
 
-> Pilot note: `pipeline-v2.yml` pins the reusable workflow and actions to the
-> `@pipeline-v2` branch of `CruGlobal/.github` and passes
-> `workflow-ref: pipeline-v2` so both match. Those references get re-pinned to
-> `@v2` when the pipeline is released — change them together or not at all.
+> Pinning note: `pipeline-v2.yml` pins the reusable workflow and actions to the
+> released `@v2` tag of `CruGlobal/.github` and passes `workflow-ref: v2` so
+> both match. `v2` tracks the latest v2.x release. Change those references
+> together or not at all.
 
 ### What an ECS deploy actually does
 
