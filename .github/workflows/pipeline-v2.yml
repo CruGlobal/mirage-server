@@ -57,7 +57,7 @@ jobs:
     permissions:
       id-token: write
     steps:
-      - uses: CruGlobal/.github/actions/dispatch@v2
+      - uses: CruGlobal/.github/actions/dispatch@v2.26.0
         with:
           gate-url: https://deploys.cru.org/gate
           workflow: deploy-candidate.yml
