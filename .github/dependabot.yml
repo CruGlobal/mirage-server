@@ -32,6 +32,18 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 3
+    # CruGlobal/.github refs are managed by hand, on purpose. pipeline-v2.yml
+    # floats on the `v2` tag, and its reusable workflow, actions and
+    # `workflow-ref` must move together (see AGENTS.md). build-deploy-ecs.yml
+    # is the parked v1 escape hatch and stays on v1. Dependabot treats the
+    # actions (`CruGlobal/.github`) and each reusable workflow
+    # (`CruGlobal/.github/.github/workflows/...`) as separate dependencies and
+    # bumps them one at a time to exact versions, which breaks both files.
+    # This also skips Dependabot security PRs for these refs; accepted, since
+    # pipeline-v2 picks up fixes through the floating `v2` tag.
+    ignore:
+      - dependency-name: "CruGlobal/.github"
+      - dependency-name: "CruGlobal/.github/*"
     groups:
       github-actions:
         patterns:

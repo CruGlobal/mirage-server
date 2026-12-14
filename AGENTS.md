@@ -158,7 +158,8 @@ Watch a run with `gh run watch`, or the Actions tab here (build) and in
 > Pinning note: `pipeline-v2.yml` pins the reusable workflow and actions to the
 > released `@v2` tag of `CruGlobal/.github` and passes `workflow-ref: v2` so
 > both match. `v2` tracks the latest v2.x release. Change those references
-> together or not at all.
+> together or not at all. `.github/dependabot.yml` ignores `CruGlobal/.github`
+> for this reason; keep that ignore.
 
 ### What an ECS deploy actually does
 
