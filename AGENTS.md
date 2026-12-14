@@ -49,6 +49,13 @@ greps it out and passes it as `--build-arg CADDY_VERSION`; the Dockerfile's
 Caddy by editing `.tool-versions` — and bump the Caddy Go modules in `go.mod`
 to match, or the custom build and the base image disagree.
 
+The final image stage deletes the base image's stock `/usr/bin/caddy`. Nothing
+runs it, but its Go dependencies trail ours and it carried most of the image's
+scanner findings. Keep that line when you touch the Dockerfile, and don't put a
+symlink back at that path: scanners skip symlinks and keep reporting the old
+binary from the base layer. Use `mirage <subcommand>` wherever you'd type
+`caddy <subcommand>`.
+
 ## The loop
 
 | Command | What it does |
@@ -148,10 +155,10 @@ flow. If you find those referenced anywhere, the reference is stale.
 Watch a run with `gh run watch`, or the Actions tab here (build) and in
 `cru-deploy` (deploy/promote/rollback).
 
-> Pilot note: `pipeline-v2.yml` pins the reusable workflow and actions to the
-> `@pipeline-v2` branch of `CruGlobal/.github` and passes
-> `workflow-ref: pipeline-v2` so both match. Those references get re-pinned to
-> `@v2` when the pipeline is released — change them together or not at all.
+> Pinning note: `pipeline-v2.yml` pins the reusable workflow and actions to the
+> released `@v2` tag of `CruGlobal/.github` and passes `workflow-ref: v2` so
+> both match. `v2` tracks the latest v2.x release. Change those references
+> together or not at all.
 
 ### What an ECS deploy actually does
 
